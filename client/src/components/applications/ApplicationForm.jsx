@@ -1,6 +1,12 @@
 import { useState } from 'react';
 import { JOB_TYPES, APPLICATION_STATUSES } from '../../constants/applicationOptions';
 
+const isValidDateInput = (value) => {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const date = new Date(`${value}T00:00:00.000Z`);
+  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
+};
+
 const formatDateInput = (value) => {
   if (!value) return '';
   const date = new Date(value);
@@ -33,10 +39,46 @@ export default function ApplicationForm({
 
   const validate = () => {
     const nextErrors = {};
+    const textLimits = {
+      companyName: 120,
+      jobRole: 120,
+      location: 120,
+      jobDescription: 2000,
+      notes: 1000,
+    };
+
+    for (const [field, maxLength] of Object.entries(textLimits)) {
+      if (form[field].length > maxLength) {
+        const label = field === 'jobDescription'
+          ? 'Job description'
+          : field === 'companyName'
+            ? 'Company name'
+            : field === 'jobRole'
+              ? 'Job role'
+              : field === 'location'
+                ? 'Location'
+                : 'Notes';
+        nextErrors[field] = `${label} cannot exceed ${maxLength} characters.`;
+      }
+    }
+
     if (!form.companyName.trim()) nextErrors.companyName = 'Company name is required.';
     if (!form.jobRole.trim()) nextErrors.jobRole = 'Job role is required.';
     if (!form.location.trim()) nextErrors.location = 'Location is required.';
-    if (!form.applicationDate) nextErrors.applicationDate = 'Application date is required.';
+    if (!form.jobType || !JOB_TYPES.includes(form.jobType)) {
+      nextErrors.jobType = 'Select a valid job type.';
+    }
+    if (!form.applicationDate) {
+      nextErrors.applicationDate = 'Application date is required.';
+    } else if (!isValidDateInput(form.applicationDate)) {
+      nextErrors.applicationDate = 'Enter a valid application date.';
+    }
+    if (!APPLICATION_STATUSES.includes(form.status)) {
+      nextErrors.status = 'Select a valid application status.';
+    }
+    if (form.interviewDate && !isValidDateInput(form.interviewDate)) {
+      nextErrors.interviewDate = 'Enter a valid interview date.';
+    }
     if (form.jobUrl.trim()) {
       try {
         const parsed = new URL(form.jobUrl.trim());
@@ -62,9 +104,15 @@ export default function ApplicationForm({
   const handleSubmit = (e) => {
     e.preventDefault();
     if (!validate()) return;
+    const normalizedForm = Object.fromEntries(
+      Object.entries(form).map(([field, value]) => [
+        field,
+        typeof value === 'string' ? value.trim() : value,
+      ])
+    );
     onSubmit({
-      ...form,
-      interviewDate: form.interviewDate || null,
+      ...normalizedForm,
+      interviewDate: normalizedForm.interviewDate || null,
     });
   };
 
@@ -83,6 +131,7 @@ export default function ApplicationForm({
             name="companyName"
             value={form.companyName}
             onChange={handleChange}
+            maxLength={120}
             placeholder="e.g. Frigga Cloud"
             className={inputClass}
           />
@@ -98,6 +147,7 @@ export default function ApplicationForm({
             name="jobRole"
             value={form.jobRole}
             onChange={handleChange}
+            maxLength={120}
             placeholder="e.g. Software Developer Intern"
             className={inputClass}
           />
@@ -111,6 +161,7 @@ export default function ApplicationForm({
               <option key={type} value={type}>{type}</option>
             ))}
           </select>
+          {errors.jobType && <p className="text-xs text-rose-600 mt-1">{errors.jobType}</p>}
         </div>
 
         <div>
@@ -122,6 +173,7 @@ export default function ApplicationForm({
             name="location"
             value={form.location}
             onChange={handleChange}
+            maxLength={120}
             placeholder="e.g. Remote / Bengaluru"
             className={inputClass}
           />
@@ -151,6 +203,7 @@ export default function ApplicationForm({
               <option key={status} value={status}>{status}</option>
             ))}
           </select>
+          {errors.status && <p className="text-xs text-rose-600 mt-1">{errors.status}</p>}
         </div>
 
         <div>
@@ -175,6 +228,9 @@ export default function ApplicationForm({
             onChange={handleChange}
             className={inputClass}
           />
+          {errors.interviewDate && (
+            <p className="text-xs text-rose-600 mt-1">{errors.interviewDate}</p>
+          )}
         </div>
       </div>
 
@@ -185,9 +241,11 @@ export default function ApplicationForm({
           rows={3}
           value={form.jobDescription}
           onChange={handleChange}
+          maxLength={2000}
           placeholder="Key responsibilities, tech stack, or requirements..."
           className={inputClass}
         />
+        {errors.jobDescription && <p className="text-xs text-rose-600 mt-1">{errors.jobDescription}</p>}
       </div>
 
       <div>
@@ -197,9 +255,11 @@ export default function ApplicationForm({
           rows={3}
           value={form.notes}
           onChange={handleChange}
+          maxLength={1000}
           placeholder="Referral details, follow-up reminders, or interview prep notes..."
           className={inputClass}
         />
+        {errors.notes && <p className="text-xs text-rose-600 mt-1">{errors.notes}</p>}
       </div>
 
       <div className="flex justify-end pt-2">

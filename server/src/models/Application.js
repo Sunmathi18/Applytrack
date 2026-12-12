@@ -46,6 +46,7 @@ const applicationSchema = new mongoose.Schema(
       type: String,
       trim: true,
       default: '',
+      maxlength: [2000, 'Job description cannot exceed 2000 characters'],
     },
     jobUrl: {
       type: String,
@@ -80,6 +81,7 @@ const applicationSchema = new mongoose.Schema(
       type: String,
       trim: true,
       default: '',
+      maxlength: [1000, 'Notes cannot exceed 1000 characters'],
     },
   },
   {
