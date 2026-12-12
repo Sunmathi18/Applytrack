@@ -101,6 +101,6 @@ npm run dev
 
 ---
 
-## Screenshots
 
-Place application screenshots in the `screenshots/` directory (e.g., `dashboard.png`, `applications.png`, `analytics.png`).
+
+
